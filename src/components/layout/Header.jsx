@@ -111,6 +111,7 @@ export default function Header() {
     { href: "/#faq", label: "FAQ", id: "faq" },
     { href: "/show-it", label: "Show It" },
     { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/sertifikat", label: "Sertifikat" },
   ];
 
   const profileLink = "/profile";
@@ -205,7 +206,7 @@ export default function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center space-x-1 lg:space-x-1.5 xl:space-x-2 flex-1 justify-center max-w-2xl min-w-0">
+          <nav className="hidden lg:flex items-center space-x-1 lg:space-x-1 xl:space-x-1.5 flex-1 justify-center max-w-3xl min-w-0">
             {navItems.map((item) => {
               const isActive = isItemActive(item);
               const linkClass = isActive
