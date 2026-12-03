@@ -146,11 +146,11 @@ function SertifikatContent() {
               )}
             </div>
 
-            <div className="flex gap-2 shrink-0">
+            <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
               <Button
                 type="submit"
                 disabled={isFetching}
-                className="h-12 px-6 bg-[#E01C20] hover:bg-[#b01417] text-white font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all shadow-md shadow-[#E01C20]/20 w-full sm:w-auto"
+                className="flex-1 sm:flex-none h-12 px-6 bg-[#E01C20] hover:bg-[#b01417] text-white font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all shadow-md shadow-[#E01C20]/20"
               >
                 <Search className="h-4 w-4" />
                 <span>{isFetching ? "Mencari..." : "Cari Sertifikat"}</span>
@@ -160,7 +160,7 @@ function SertifikatContent() {
                   type="button"
                   onClick={handleReset}
                   variant="outline"
-                  className="h-12 px-4 rounded-xl border-white/15 text-xs text-[#FFF9F5] hover:bg-white/10 cursor-pointer"
+                  className="shrink-0 h-12 px-4 rounded-xl border-white/15 text-xs text-[#FFF9F5] hover:bg-white/10 cursor-pointer"
                 >
                   Reset
                 </Button>
