@@ -119,6 +119,14 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
+                <Link
+                  href="/sertifikat"
+                  className="hover:text-[#E01C20] transition-colors"
+                >
+                  Sertifikat
+                </Link>
+              </li>
+              <li>
                 <a
                   href={guidebookUrl}
                   target="_blank"
