@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   RefreshCw,
   Search,
-  Download,
   Gem,
   Zap,
   ShieldCheck,
@@ -122,6 +121,8 @@ export default function AdminAuditLogPage() {
 
   // Reconciliation result state
   const [reconcileResult, setReconcileResult] = useState(null);
+  const [reconcileFilter, setReconcileFilter] = useState("ANOMALY"); // "ANOMALY" | "ALL"
+  const [showAllDiscrepancies, setShowAllDiscrepancies] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
@@ -167,6 +168,8 @@ export default function AdminAuditLogPage() {
       {
         onSuccess: (data) => {
           setReconcileResult(data);
+          setShowAllDiscrepancies(false);
+          setReconcileFilter((data?.summary?.anomaly_teams ?? 0) > 0 ? "ANOMALY" : "ALL");
         },
       }
     );
@@ -281,26 +284,35 @@ export default function AdminAuditLogPage() {
   };
   const securityMeta = securityQuery.data?.meta || { total: 0, page: 1, totalPages: 1 };
 
+  const allDiscrepancies = reconcileResult?.discrepancies || [];
+  const filteredDiscrepancies =
+    reconcileFilter === "ANOMALY"
+      ? allDiscrepancies.filter((d) => d.status === "ANOMALY")
+      : allDiscrepancies;
+  const visibleDiscrepancies = showAllDiscrepancies
+    ? filteredDiscrepancies
+    : filteredDiscrepancies.slice(0, 15);
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight flex items-center gap-2.5">
-            <ShieldAlert className="h-7 w-7 text-amber-400" />
+            <ShieldAlert className="h-7 w-7 text-amber-400 shrink-0" />
             <span>Audit Trail & Security Log</span>
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Pemantauan mutasi XP & Diamond (*append-only*), deteksi anomali saldo, dan catatan insiden anti-cheat.
+            Pemantauan mutasi XP & Diamond (<em className="italic">append-only</em>), deteksi anomali saldo, dan catatan insiden anti-cheat.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             type="button"
             onClick={handleRunReconcile}
             disabled={reconcileMutation.isPending}
-            className="bg-gradient-to-r from-[#FF5722] to-[#E01C20] hover:from-[#e04515] hover:to-[#c4181c] text-white rounded-xl text-xs font-semibold px-4 cursor-pointer"
+            className="bg-gradient-to-r from-[#FF5722] to-[#E01C20] hover:from-[#e04515] hover:to-[#c4181c] text-white rounded-xl text-xs font-semibold px-4 cursor-pointer whitespace-nowrap"
           >
             <ShieldCheck className="h-4 w-4 mr-1.5" />
             {reconcileMutation.isPending ? "Mengaudit Saldo..." : "Jalankan Audit Rekonsiliasi"}
@@ -310,7 +322,7 @@ export default function AdminAuditLogPage() {
             variant="outline"
             disabled={isExporting}
             onClick={activeTab === "ledger" ? handleExportLedger : handleExportSecurity}
-            className="rounded-xl bg-input/40 border-border/50 text-xs cursor-pointer"
+            className="rounded-xl bg-input/40 border-border/50 text-xs cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="h-4 w-4 mr-1.5 text-emerald-400" />
             Export Excel
@@ -324,16 +336,16 @@ export default function AdminAuditLogPage() {
           <CardHeader className="pb-3 flex flex-row items-center justify-between gap-4 border-b border-border/40">
             <div className="flex items-center gap-3">
               {reconcileResult.summary?.integrity_status === "HEALTHY" ? (
-                <div className="h-10 w-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+                <div className="h-10 w-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
                   <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                 </div>
               ) : (
-                <div className="h-10 w-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center">
+                <div className="h-10 w-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
                   <AlertTriangle className="h-5 w-5 text-rose-400" />
                 </div>
               )}
               <div>
-                <CardTitle className="text-base flex items-center gap-2">
+                <CardTitle className="text-base flex flex-wrap items-center gap-2">
                   <span>Hasil Audit Rekonsiliasi Saldo</span>
                   <Badge
                     className={
@@ -354,92 +366,176 @@ export default function AdminAuditLogPage() {
               variant="ghost"
               size="icon"
               onClick={() => setReconcileResult(null)}
-              className="h-8 w-8 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
             >
               <X className="h-4 w-4" />
             </Button>
           </CardHeader>
           <CardContent className="pt-4 space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="p-3 rounded-xl bg-white/[0.03] border border-border/40">
-                <p className="text-[11px] text-muted-foreground">Total Tim Diperiksa</p>
-                <p className="text-xl font-bold text-foreground mt-0.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-border/40 flex flex-col justify-between gap-1.5">
+                <p className="text-[11px] text-muted-foreground leading-snug">Total Tim Diperiksa</p>
+                <p className="text-xl font-bold text-foreground">
                   {reconcileResult.summary?.total_teams ?? 0}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-emerald-500/[0.06] border border-emerald-500/20">
-                <p className="text-[11px] text-emerald-300">Saldo Konsisten</p>
-                <p className="text-xl font-bold text-emerald-400 mt-0.5">
+              <div className="p-3 rounded-xl bg-emerald-500/[0.06] border border-emerald-500/20 flex flex-col justify-between gap-1.5">
+                <p className="text-[11px] text-emerald-300 leading-snug">Saldo Konsisten</p>
+                <p className="text-xl font-bold text-emerald-400">
                   {reconcileResult.summary?.consistent_teams ?? 0}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-amber-500/[0.06] border border-amber-500/20">
-                <p className="text-[11px] text-amber-300">Delta Legacy Pra-v2</p>
-                <p className="text-xl font-bold text-amber-400 mt-0.5">
+              <div className="p-3 rounded-xl bg-amber-500/[0.06] border border-amber-500/20 flex flex-col justify-between gap-1.5">
+                <p className="text-[11px] text-amber-300 leading-snug">Delta Legacy Pra-v2</p>
+                <p className="text-xl font-bold text-amber-400">
                   {reconcileResult.summary?.legacy_delta_teams ?? 0}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-rose-500/[0.06] border border-rose-500/20">
-                <p className="text-[11px] text-rose-300">Anomali Saldo</p>
-                <p className="text-xl font-bold text-rose-400 mt-0.5">
+              <div className="p-3 rounded-xl bg-rose-500/[0.06] border border-rose-500/20 flex flex-col justify-between gap-1.5">
+                <p className="text-[11px] text-rose-300 leading-snug">Anomali Saldo</p>
+                <p className="text-xl font-bold text-rose-400">
                   {reconcileResult.summary?.anomaly_teams ?? 0}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-cyan-500/[0.06] border border-cyan-500/20">
-                <p className="text-[11px] text-cyan-300">Anomali Rantai Ledger</p>
-                <p className="text-xl font-bold text-cyan-400 mt-0.5">
+              <div className="p-3 rounded-xl bg-cyan-500/[0.06] border border-cyan-500/20 flex flex-col justify-between gap-1.5">
+                <p className="text-[11px] text-cyan-300 leading-snug">Anomali Rantai Ledger</p>
+                <p className="text-xl font-bold text-cyan-400">
                   {reconcileResult.summary?.ledger_chain_anomalies ?? 0}
                 </p>
               </div>
             </div>
 
-            {reconcileResult.discrepancies?.length > 0 && (
-              <div className="rounded-xl border border-border/40 overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="border-border/40 hover:bg-transparent">
-                      <TableHead className="text-xs">Status</TableHead>
-                      <TableHead className="text-xs">Tim / Kategori</TableHead>
-                      <TableHead className="text-xs">XP (Aktual vs Ekspektasi)</TableHead>
-                      <TableHead className="text-xs">Diamond (Aktual vs Ekspektasi)</TableHead>
-                      <TableHead className="text-xs">Catatan Audit</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {reconcileResult.discrepancies.slice(0, 15).map((d) => (
-                      <TableRow key={d.registration_id} className="border-border/30">
-                        <TableCell>
-                          <Badge
-                            className={
-                              d.status === "ANOMALY"
-                                ? "bg-rose-500/15 text-rose-400 border-rose-500/30 text-[10px]"
-                                : "bg-amber-500/15 text-amber-400 border-amber-500/30 text-[10px]"
-                            }
-                          >
-                            {d.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium text-xs text-foreground">{d.team_name}</div>
-                          <div className="text-[11px] text-muted-foreground">{d.category_name}</div>
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          <span className="text-amber-400 font-semibold">{d.actual_xp}</span> vs{" "}
-                          <span>{d.expected_xp}</span>{" "}
-                          <span className="text-muted-foreground">({formatDelta(d.diff_xp)})</span>
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          <span className="text-cyan-400 font-semibold">{d.actual_diamond}</span> vs{" "}
-                          <span>{d.expected_diamond}</span>{" "}
-                          <span className="text-muted-foreground">({formatDelta(d.diff_diamond)})</span>
-                        </TableCell>
-                        <TableCell className="text-[11px] text-muted-foreground max-w-xs">
-                          {d.note}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+            {allDiscrepancies.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={reconcileFilter === "ANOMALY" ? "default" : "outline"}
+                      onClick={() => {
+                        setReconcileFilter("ANOMALY");
+                        setShowAllDiscrepancies(false);
+                      }}
+                      className={`h-7 rounded-lg text-[11px] cursor-pointer ${
+                        reconcileFilter === "ANOMALY"
+                          ? "bg-rose-600 hover:bg-rose-700 text-white"
+                          : "bg-input/40 border-border/50 text-muted-foreground"
+                      }`}
+                    >
+                      Hanya Anomali ({reconcileResult.summary?.anomaly_teams ?? 0})
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={reconcileFilter === "ALL" ? "default" : "outline"}
+                      onClick={() => {
+                        setReconcileFilter("ALL");
+                        setShowAllDiscrepancies(false);
+                      }}
+                      className={`h-7 rounded-lg text-[11px] cursor-pointer ${
+                        reconcileFilter === "ALL"
+                          ? "bg-amber-600 hover:bg-amber-700 text-white"
+                          : "bg-input/40 border-border/50 text-muted-foreground"
+                      }`}
+                    >
+                      Semua Selisih ({allDiscrepancies.length}
+                      {(reconcileResult.summary?.legacy_delta_teams ?? 0) +
+                        (reconcileResult.summary?.anomaly_teams ?? 0) >
+                      allDiscrepancies.length
+                        ? ` dari ${
+                            (reconcileResult.summary?.legacy_delta_teams ?? 0) +
+                            (reconcileResult.summary?.anomaly_teams ?? 0)
+                          }`
+                        : ""}
+                      )
+                    </Button>
+                  </div>
+
+                  {filteredDiscrepancies.length > 0 && (
+                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                      <span>
+                        Menampilkan {visibleDiscrepancies.length} dari {filteredDiscrepancies.length} data
+                      </span>
+                      {filteredDiscrepancies.length > 15 && (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          onClick={() => setShowAllDiscrepancies((prev) => !prev)}
+                          className="h-auto p-0 text-[11px] text-amber-400 cursor-pointer"
+                        >
+                          {showAllDiscrepancies ? "Tampilkan 15" : "Lihat semua"}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {filteredDiscrepancies.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-emerald-500/[0.06] border border-emerald-500/20 text-xs text-emerald-300 flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <span>
+                      Tidak ditemukan anomali integritas pasca-v2.0. Selisih yang ada seluruhnya merupakan data historis pra-v2.0.
+                    </span>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-border/40 overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="border-border/40 hover:bg-transparent">
+                          <TableHead className="text-xs w-[110px]">Status</TableHead>
+                          <TableHead className="text-xs">Tim / Kategori</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">XP (Aktual vs Hitung)</TableHead>
+                          <TableHead className="text-xs whitespace-nowrap">Diamond (Aktual vs Hitung)</TableHead>
+                          <TableHead className="text-xs">Catatan Audit</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {visibleDiscrepancies.map((d) => (
+                          <TableRow key={d.registration_id} className="border-border/30">
+                            <TableCell className="whitespace-nowrap">
+                              <Badge
+                                className={
+                                  d.status === "ANOMALY"
+                                    ? "bg-rose-500/15 text-rose-400 border-rose-500/30 text-[10px]"
+                                    : "bg-amber-500/15 text-amber-400 border-amber-500/30 text-[10px]"
+                                }
+                              >
+                                {d.status === "ANOMALY" ? "Anomali" : "Legacy Pra-v2"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="max-w-[180px]">
+                              <div className="font-medium text-xs text-foreground truncate" title={d.team_name}>
+                                {d.team_name}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground truncate">
+                                {d.category_name}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-xs whitespace-nowrap">
+                              <span className="text-amber-400 font-semibold">
+                                {d.actual_xp.toLocaleString("id-ID")}
+                              </span>{" "}
+                              vs <span>{d.expected_xp.toLocaleString("id-ID")}</span>{" "}
+                              <span className="text-muted-foreground">({formatDelta(d.diff_xp)})</span>
+                            </TableCell>
+                            <TableCell className="text-xs whitespace-nowrap">
+                              <span className="text-cyan-400 font-semibold">
+                                {d.actual_diamond.toLocaleString("id-ID")}
+                              </span>{" "}
+                              vs <span>{d.expected_diamond.toLocaleString("id-ID")}</span>{" "}
+                              <span className="text-muted-foreground">({formatDelta(d.diff_diamond)})</span>
+                            </TableCell>
+                            <TableCell className="text-[11px] text-muted-foreground min-w-[200px] max-w-[280px] whitespace-normal leading-relaxed">
+                              {d.note}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </div>
             )}
           </CardContent>
@@ -482,7 +578,7 @@ export default function AdminAuditLogPage() {
                   <Input
                     value={ledgerSearchInput}
                     onChange={(e) => setLedgerSearchInput(e.target.value)}
-                    placeholder="Cari nama tim, email, aktor admin, atau alasan..."
+                    placeholder="Cari tim, email, aktor, atau alasan..."
                     className="pl-9 bg-input/40 border-border/50 rounded-xl text-sm"
                   />
                 </div>
@@ -675,33 +771,33 @@ export default function AdminAuditLogPage() {
           {/* Summary Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Card className="bg-[#0F121A]/90 border border-border/50 rounded-2xl">
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Activity className="h-3.5 w-3.5 text-amber-400" />
-                  Total Security Events
+              <CardContent className="p-4 h-full flex flex-col justify-between gap-2">
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5 leading-snug">
+                  <Activity className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  <span>Total Events</span>
                 </p>
-                <p className="text-2xl font-bold text-foreground mt-1">{securitySummary.total}</p>
+                <p className="text-2xl font-bold text-foreground">{securitySummary.total}</p>
               </CardContent>
             </Card>
             <Card className="bg-[#0F121A]/90 border border-border/50 rounded-2xl">
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground">24 Jam Terakhir</p>
-                <p className="text-2xl font-bold text-cyan-400 mt-1">{securitySummary.last_24h}</p>
+              <CardContent className="p-4 h-full flex flex-col justify-between gap-2">
+                <p className="text-xs text-muted-foreground leading-snug">24 Jam Terakhir</p>
+                <p className="text-2xl font-bold text-cyan-400">{securitySummary.last_24h}</p>
               </CardContent>
             </Card>
             <Card className="bg-[#0F121A]/90 border border-rose-500/20 rounded-2xl">
-              <CardContent className="p-4">
-                <p className="text-xs text-rose-300">High / Critical</p>
-                <p className="text-2xl font-bold text-rose-400 mt-1">
+              <CardContent className="p-4 h-full flex flex-col justify-between gap-2">
+                <p className="text-xs text-rose-300 leading-snug">High / Critical</p>
+                <p className="text-2xl font-bold text-rose-400">
                   {(securitySummary.by_severity?.HIGH || 0) +
                     (securitySummary.by_severity?.CRITICAL || 0)}
                 </p>
               </CardContent>
             </Card>
             <Card className="bg-[#0F121A]/90 border border-amber-500/20 rounded-2xl">
-              <CardContent className="p-4">
-                <p className="text-xs text-amber-300">Medium / Low</p>
-                <p className="text-2xl font-bold text-amber-400 mt-1">
+              <CardContent className="p-4 h-full flex flex-col justify-between gap-2">
+                <p className="text-xs text-amber-300 leading-snug">Medium / Low</p>
+                <p className="text-2xl font-bold text-amber-400">
                   {(securitySummary.by_severity?.MEDIUM || 0) +
                     (securitySummary.by_severity?.LOW || 0)}
                 </p>
@@ -718,7 +814,7 @@ export default function AdminAuditLogPage() {
                   <Input
                     value={secSearchInput}
                     onChange={(e) => setSecSearchInput(e.target.value)}
-                    placeholder="Cari IP, endpoint, nama user, atau alasan insiden..."
+                    placeholder="Cari IP, endpoint, user, atau alasan..."
                     className="pl-9 bg-input/40 border-border/50 rounded-xl text-sm"
                   />
                 </div>

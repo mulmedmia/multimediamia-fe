@@ -141,7 +141,8 @@ function SidebarContent({ onLogout, onLinkClick }) {
       <nav className="flex-1 space-y-1.5 p-4 overflow-y-auto">
         {sidebarItems.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname.startsWith(item.href);
+          const isActive =
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
