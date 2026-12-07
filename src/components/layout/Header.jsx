@@ -20,6 +20,7 @@ import {
   PersonIcon,
 } from "@radix-ui/react-icons";
 import { LayoutDashboard, User, LogOut, Clock, Target, Gift, Bug } from "lucide-react";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import Image from "next/image";
 
 export default function Header() {
@@ -232,6 +233,7 @@ export default function Header() {
 
           {/* Right Section */}
           <div className="flex items-center gap-3 flex-shrink-0">
+            {isPeserta && <NotificationBell enabled={Boolean(isPeserta)} />}
             {/* Desktop Auth Section */}
             <div className="hidden lg:flex items-center gap-2">
               {loading ? (

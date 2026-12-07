@@ -27,6 +27,8 @@ import {
   Bug,
   Gift,
   Trophy,
+  BarChart3,
+  ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -84,6 +86,16 @@ const sidebarItems = [
     title: "Gamifikasi",
     href: "/admin/gamifikasi",
     icon: Gamepad2,
+  },
+  {
+    title: "Analytics Gamifikasi",
+    href: "/admin/gamifikasi-analytics",
+    icon: BarChart3,
+  },
+  {
+    title: "Audit & Security",
+    href: "/admin/audit-log",
+    icon: ShieldAlert,
   },
   {
     title: "Manage Juri",

@@ -11,6 +11,7 @@ import { getGamifikasiTeams } from "@/services/admin-gamifikasi.service";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -149,9 +150,10 @@ export default function AdminGamifikasiPage() {
       team.diamond !== undefined && team.diamond !== null ? team.diamond : 0
     );
     setValue("xp", team.xp !== undefined && team.xp !== null ? team.xp : 0);
+    setValue("reason", "");
   };
 
-  // Submit diamond & xp mutation
+  // Submit diamond & xp mutation (wajib alasan untuk Immutable Point Ledger)
   const onSubmit = (formData) => {
     if (!editTeam) return;
     patchMutation.mutate(
@@ -159,6 +161,7 @@ export default function AdminGamifikasiPage() {
         id: editTeam.registration_id,
         diamond: Number(formData.diamond),
         xp: Number(formData.xp),
+        reason: (formData.reason || "").trim(),
       },
       {
         onSuccess: () => {
@@ -799,6 +802,27 @@ export default function AdminGamifikasiPage() {
                   required
                 />
               </div>
+            </div>
+
+            {/* Input Alasan Perubahan (Wajib untuk Audit Trail) */}
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="reason"
+                className="text-xs text-muted-foreground font-medium flex items-center justify-between"
+              >
+                <span>Alasan Perubahan (Audit Trail) *</span>
+                <span className="text-[11px] text-amber-400/90">Min. 5 karakter</span>
+              </Label>
+              <Textarea
+                id="reason"
+                rows={3}
+                placeholder="Contoh: Koreksi kompensasi kendala teknis misi harian #3"
+                {...register("reason", { required: true, minLength: 5, maxLength: 500 })}
+                className="bg-input/40 border-border/50 rounded-xl text-sm text-foreground resize-none"
+                minLength={5}
+                maxLength={500}
+                required
+              />
             </div>
 
             <DialogFooter className="gap-2 sm:gap-2 pt-2">

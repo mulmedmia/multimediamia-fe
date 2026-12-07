@@ -30,6 +30,7 @@ export function usePatchRegistrationGamification() {
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ["admin-gamifikasi-teams"] });
       qc.invalidateQueries({ queryKey: ["admin-registrations"] });
+      qc.invalidateQueries({ queryKey: ["admin-audit-ledger"] });
       toast.success(data?.message || "Gamifikasi tim (Diamond & XP) berhasil diupdate!");
     },
     onError: (err) => {

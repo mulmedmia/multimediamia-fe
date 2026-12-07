@@ -21,9 +21,13 @@ export const getGamifikasiTeams = async ({
   return res.data.data;
 };
 
-// Update diamond & xp pendaftaran tim (admin only)
-export const patchRegistrationGamification = async ({ id, diamond, xp }) => {
-  const res = await api.patch(`/gamification/registrations/${id}`, { diamond, xp });
+// Update diamond & xp pendaftaran tim (admin only, wajib reason untuk audit trail)
+export const patchRegistrationGamification = async ({ id, diamond, xp, reason }) => {
+  const res = await api.patch(`/gamification/registrations/${id}`, {
+    diamond,
+    xp,
+    reason,
+  });
   return res.data;
 };
 

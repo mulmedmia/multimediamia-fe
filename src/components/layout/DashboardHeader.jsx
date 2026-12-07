@@ -22,6 +22,7 @@ import {
   Gift,
   Bug,
 } from "lucide-react";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import Image from "next/image";
 
 export function DashboardHeader() {
@@ -104,6 +105,9 @@ export function DashboardHeader() {
                 </>
               )}
             </nav>
+
+            {/* Real-Time Mission Notification Bell (Peserta) */}
+            {isPeserta && <NotificationBell enabled={Boolean(isPeserta)} />}
 
             {/* User Profile / Auth State */}
             {loading ? (
